@@ -92,6 +92,42 @@ class Sprint2AcceptanceTest {
         assertTrue(resident.residesIn(before.getFirst().getUnit(), on));
     }
 
+    @Test void us09_malformedEmailCannotChangeEitherContactField() {
+        var phone = resident.getTelephone();
+        var email = resident.getEmail();
+        for (String invalid : List.of("bad@example..com", "bad@-example.com", "bad@example-.com",
+                "bad@exam_ple.com", "bad@example.c", "bad@example.123", "bad@example.com.",
+                "bad@" + "a".repeat(64) + ".com", "bad@@example.com", "a..b@example.com",
+                ".bad@example.com", "bad.@example.com", "two words@example.com",
+                "bad@[256.0.0.1]", "bad@[01.2.3.4]", "bad@[1::2::3]", "bad@[hostname]")) {
+            assertThrows(DomainValidationException.class, () ->
+                    app.editContact(manager, site, resident, "999", invalid, on), invalid);
+            assertEquals(phone, resident.getTelephone(), invalid);
+            assertEquals(email, resident.getEmail(), invalid);
+        }
+    }
+
+    @Test void us09_validContactsAreTrimmedAndMayBeCleared() {
+        for (String email : List.of("ayse.kaya+dues@sub-site.example.org", "A_B@example.test",
+                "ayse@örnek.tr", "ayse@localhost", "ayse@[127.0.0.1]", "ayse@[::1]",
+                "\"a@b\"@example.org", "a".repeat(242) + "@example.com", "")) {
+            app.editContact(manager, site, resident, " 456 ", " \u00a0" + email + "\u00a0 ", on);
+            assertEquals("456", resident.getTelephone());
+            assertEquals(email, resident.getEmail());
+        }
+    }
+
+    @Test void us09_lengthErrorsLeaveTheOriginalPairIntact() {
+        var phone = resident.getTelephone();
+        var email = resident.getEmail();
+        assertThrows(DomainValidationException.class, () -> app.editContact(manager, site, resident,
+                "456", "a".repeat(243) + "@example.com", on));
+        assertThrows(DomainValidationException.class, () -> app.editContact(manager, site, resident,
+                "9".repeat(31), "valid@example.com", on));
+        assertEquals(phone, resident.getTelephone());
+        assertEquals(email, resident.getEmail());
+    }
+
     @Test void us09_unlinkedPersonCanBeEditedButOtherComplexIsOutsideScope() {
         var target = app.registerPerson("New person", "", "");
         app.editContact(manager, site, target, "123", "", on);

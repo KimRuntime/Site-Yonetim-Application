@@ -111,6 +111,37 @@ class Sprint2WebTests(TestCase):
         self.assertEqual((saved.telephone, saved.email), ("123", "new@example.com"))
         self.assertEqual(saved.active_residencies().count(), 1)
 
+    def test_us09_invalid_contacts_preserve_both_fields(self):
+        url = reverse("edit_contact", args=[self.resident.pk])
+        before = (self.resident.telephone, self.resident.email)
+        for email in ("bad@example..com", "bad@-example.com", "bad@example-.com",
+                      "bad@exam_ple.com", "bad@example.c", "bad@example.123", "bad@example.com.",
+                      "bad@" + "a" * 64 + ".com", "bad@@example.com", "a..b@example.com",
+                      ".bad@example.com", "bad.@example.com", "two words@example.com",
+                      "bad@[256.0.0.1]", "bad@[01.2.3.4]", "bad@[1::2::3]", "bad@[hostname]",
+                      "a" * 243 + "@example.com"):
+            with self.subTest(email=email):
+                response = self.client.post(url, {"telephone": "999", "email": email})
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("email", response.context["form"].errors)
+                self.resident.refresh_from_db()
+                self.assertEqual((self.resident.telephone, self.resident.email), before)
+        response = self.client.post(url, {"telephone": "9" * 31, "email": "valid@example.com"})
+        self.assertIn("telephone", response.context["form"].errors)
+        self.resident.refresh_from_db()
+        self.assertEqual((self.resident.telephone, self.resident.email), before)
+
+    def test_us09_valid_contacts_are_trimmed_and_may_be_cleared(self):
+        url = reverse("edit_contact", args=[self.resident.pk])
+        for email in ("ayse.kaya+dues@sub-site.example.org", "A_B@example.test",
+                      "ayse@örnek.tr", "ayse@localhost", "ayse@[127.0.0.1]", "ayse@[::1]",
+                      '"a@b"@example.org', "a" * 242 + "@example.com", ""):
+            with self.subTest(email=email):
+                response = self.client.post(url, {"telephone": " 456 ", "email": f" \u00a0{email}\u00a0 "})
+                self.assertRedirects(response, reverse("people"))
+                self.resident.refresh_from_db()
+                self.assertEqual((self.resident.telephone, self.resident.email), ("456", email))
+
     def test_us09_foreign_person_cannot_be_edited(self):
         target = Person.objects.create(full_name="Outside")
         target.residencies.create(unit=self.other_unit, start_date=self.dec)
