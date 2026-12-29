@@ -1,6 +1,6 @@
-timestamp_tr,verification_points_remaining,observed_checkpoint
-2026-12-29T20:14:39+03:00,12,New acceptance tests red
-2026-12-29T20:15:35+03:00,12,Java suite green with web checks outstanding
-2026-12-29T20:16:27+03:00,3,US14 US19 US09 verified in both layers
-2026-12-29T20:17:32+03:00,3,Local readiness and login HTTP 200
-2026-12-29T20:20:49+03:00,3,GitHub Actions passed and remote check pending
+event,timestamp_tr,story,points,from_list,to_list,points_before_review,points_not_done,card_url,trello_action_id
+Before first move,,,,Product Backlog,,12,12,,
+Move,2026-12-29T20:23:55.866+03:00,US14,5,Product Backlog,Review / Testing,7,12,https://trello.com/c/8HJxWdb4,6b33ecab754eed8fee223fc8
+Move,2026-12-29T20:24:37.054+03:00,US09,1,Product Backlog,Review / Testing,6,12,https://trello.com/c/FYlyukoA,6b33ecd5401ebc9be106f247
+Move,2026-12-29T20:24:57.899+03:00,US19,3,Product Backlog,Review / Testing,3,12,https://trello.com/c/8ZAvlw0I,6b33ece9b1466303f61c74e9
+Move,2026-12-29T20:25:26.528+03:00,US27,3,Product Backlog,In Progress,3,12,https://trello.com/c/HrSbdWmy,6b33ed0621a45d99550da0ad
