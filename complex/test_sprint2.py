@@ -138,3 +138,33 @@ class Sprint2WebTests(TestCase):
             response = self.client.get(reverse("health"))
             self.assertEqual(response.status_code, 503)
             self.assertNotIn(b"private", response.content)
+
+    def test_us19_dashboard_queries_do_not_scale_per_late_invoice(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        preview = self.preview(due_date="2026-01-01")
+        self.confirm(preview)
+        with CaptureQueriesContext(connection) as captured:
+            page = self.client.get(reverse("overview"), {"period": "2026-12"})
+        self.assertContains(page, "TRY 60000.00")
+        self.assertLess(len(captured), 25, "The dashboard should prefetch receipts across the site.")
+
+    def test_us14_expired_preview_and_database_error_cannot_bill_a_subset(self):
+        from time import time
+        from django.db import IntegrityError
+
+        with patch("django.core.signing.time.time", return_value=time() - 960):
+            expired = self.preview().context["token"]
+        response = self.client.post(reverse("bulk_charges"), {"token": expired})
+        token = self.preview().context["token"]
+        self.assertEqual(response.status_code, 400)
+
+        def fail_after_first_write(rows):
+            rows[0].save()
+            raise IntegrityError("Concurrent update")
+
+        with patch("complex.billing.DuesCharge.objects.bulk_create", side_effect=fail_after_first_write):
+            response = self.client.post(reverse("bulk_charges"), {"token": token})
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(self.charges.count(), 1)
