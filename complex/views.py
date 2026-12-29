@@ -260,7 +260,7 @@ def people(request):  # US07
     for p in persons:
         rows.append({
             "person": p,
-            "units": [r.unit for r in p.residencies.all() if r.is_active_on(on)],
+            "units": [r.unit for r in p.residencies.all() if r.is_active_on(on) and r.unit.block.site_id == request.site.pk],
             "is_manager": any(a.is_active_on(on) and a.site_id == request.site.pk for a in p.management_assignments.all()),
         })
     return render(request, "complex/people.html", {"rows": rows, "form": form})
