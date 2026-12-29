@@ -86,9 +86,7 @@ def overview(request):  # US03, US04, US05, US06
     )
     total_units = Unit.objects.filter(block__site=site).count()
     occupied = Unit.objects.filter(block__site=site, residencies__in=active_res).distinct().count()
-    overdue_count = sum(
-        1 for c in DuesCharge.objects.filter(unit__block__site=site, due_date__lt=on) if c.outstanding_amount > 0
-    )
+    overdue_count = billing.overdue_count(site, on)
     context = {
         "site": site,
         "blocks": blocks,

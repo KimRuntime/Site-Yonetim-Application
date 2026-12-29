@@ -23,14 +23,22 @@ class PeriodSummary:
         return self.charged - self.collected
 
 
+def _receipts(charge):
+    return sum((payment.amount for payment in charge.payments.all()), Decimal("0.00"))
+
+
+def overdue_count(site, on):
+    charges = DuesCharge.objects.filter(unit__block__site=site, due_date__lt=on).prefetch_related("payments")
+    return sum(charge.amount > _receipts(charge) for charge in charges)
+
+
 def period_summary(site, period):
     # Sum each invoice once, even if it has multiple receipts. Use exact Decimal arithmetic on SQLite.
     charges = DuesCharge.objects.filter(unit__block__site=site, billing_period=period).prefetch_related("payments")
     charged = collected = Decimal("0.00")
     for charge in charges:
         charged += charge.amount
-        for payment in charge.payments.all():
-            collected += payment.amount
+        collected += _receipts(charge)
     return PeriodSummary(charged, collected)
 
 
