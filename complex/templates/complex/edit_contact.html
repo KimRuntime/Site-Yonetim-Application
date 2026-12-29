@@ -1,0 +1,18 @@
+{% extends "complex/base.html" %}
+<!--
+Name(s) Surname(s) : Ayhan Yakan, Mustafa Ege Türker, Nazife Kaya
+Student No(s)#     : 241805017, 241805034, 241805082
+General Comments   : US09 contact-only editor.
+-->
+{% block title %}Edit contact{% endblock %}
+{% block content %}
+<div class="card" style="max-width:520px;margin:24px auto">
+  <h1>Edit contact · {{ person.full_name }}</h1>
+  <p class="muted">Login details and residency history will stay unchanged.</p>
+  <form class="stack" method="post">{% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit">Save contact</button>
+    <a class="btn ghost" href="{% url 'people' %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

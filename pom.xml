@@ -6,12 +6,12 @@
 
     <groupId>tr.edu.adu.cse305</groupId>
     <artifactId>site-yonetim-application</artifactId>
-    <version>1.0.0-SPRINT1</version>
+    <version>1.1.0-SPRINT2</version>
     <packaging>jar</packaging>
 
     <name>Site Yonetim Application - CSE305 Residential Complex Management</name>
     <description>
-        CSE 305 Software Engineering Sprint #1 deliverable: Java 21 + Apache Maven + JUnit 5
+        CSE 305 Software Engineering Sprint #2 deliverable: Java 21 + Apache Maven + JUnit 5
         GRASP/TDD domain core paired with the Django web increment for Residential Complex Management.
     </description>
 

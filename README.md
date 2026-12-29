@@ -1,92 +1,52 @@
-# Site Yönetim Uygulaması — Residential Complex Management
+# Site Yönetim Uygulaması | Residential Complex Management
 
-**Course:** CSE 305 Software Engineering — Aydın Adnan Menderes University  
-**Group Members:** Ayhan Yakan (`241805017`) · Mustafa Ege Türker (`241805034`) · Nazife Kaya (`241805082`)  
-**Methodology:** Agile (Scrum on Trello) + TDD + GitFlow Version Control + Apache Maven  
-**Live Links:** [Trello Sprint Board](https://trello.com/b/TJRYcEA2/site-y%C3%B6netim-uygulamas%C4%B1-agile-sprint-board) · [Live Django Demo](https://site-yonetim-demo.onrender.com/)  
+CSE 305 Software Engineering • Assignment 4 • Agile Sprint 2 • Aydın Adnan Menderes University
 
----
+Ayhan Yakan (241805017) · Mustafa Ege Türker (241805034) · Nazife Kaya (241805082)
 
-## Hybrid Architecture (Sprint #1 Deliverable)
+[Report and UML](docs/sprint2/CSE305_Assignment4_Sprint2_Report.pdf) · [28 editable sequence diagrams](docs/sprint2/sequences.md) · [Verification and requirement map](docs/sprint2/verification.md) · [Trello board](https://trello.com/b/TJRYcEA2) · [Sprint 2 review PR](https://github.com/KimRuntime/Site-Yonetim-Application/pull/2)
 
-This repository implements the 10-entity UML domain model (`ResidentialSite`, `Block`, `Unit`, `Person`, `Residency`, `ManagementAssignment`, `DuesCharge`, `Payment`, `MaintenanceRequest`, `Announcement`) and all 14 business rules (`BR01`–`BR14`) across two synchronized layers:
+[Commit f7bfdb8](https://github.com/KimRuntime/Site-Yonetim-Application/commit/f7bfdb82499a1b5959f2a0a1866a2309ebecc25b) includes the US09 contact validation correction, three new Java tests and two new Django tests. The [push run](https://github.com/KimRuntime/Site-Yonetim-Application/actions/runs/52582360305) and [PR run](https://github.com/KimRuntime/Site-Yonetim-Application/actions/runs/52582369852) each passed 38 JUnit and 33 Django tests. GitHub skipped the hosted check. The ZIP includes the full documentation commit ID and final run links in `evidence/github-ci.txt`.
 
-1. **Java 21 + Apache Maven + JUnit 5 GRASP Core (`src/main/java`, `src/test/java`)**  
-   - Built with **Apache Maven (`pom.xml` + `mvnw` / `mvnw.cmd`)**, targeting Java 21 and tested with **26 JUnit 5 (`5.11.3`) tests** written test-first (`test:` before `feat:` across feature branches).  
-   - Explicitly applies **GRASP Design Patterns**: `Creator`, `Information Expert`, `Controller`, `Pure Fabrication`, `Indirection`, `Low Coupling`, and `High Cohesion`.
-2. **Python 3 + Django Web Increment (`complex/`, `config/`)**  
-   - Multi-role web application with server-side `@manager_required` and `@person_required` IDOR boundaries, 18 Django automated tests, and the PDF §6 Aydın demo seeder.
+## Run the web demonstration
 
----
+From the extracted project folder, run `python demo.py` using Python 3.12 or newer. On systems where Python is named `python3`, run `python3 demo.py`. The first install requires internet access. The launcher prepares a virtual environment, installs dependencies, migrates SQLite and creates the fictional example if the store is empty. Stop with Ctrl+C. Existing demo data is retained between runs. Use a fresh extraction to repeat the original example.
 
-## Quick Start — Java / Apache Maven Core (Sprint #1)
+Open [the local portal](http://127.0.0.1:8000/). The manager is `deniz`. Residents include `ayse` and `mehmet`. The fictional demo password is `demo-pass-2026`. Do not use real residents or payment data. From a second terminal run `python demo.py --smoke http://127.0.0.1:8000` to verify readiness and the login form.
 
-```powershell
-# Compile, run all 26 JUnit 5 TDD tests, and package the executable JAR
-.\mvnw.cmd clean test package
+1. US19. On Overview choose November 2026. Verify TRY 3,000 charged, 1,300 collected and 1,700 outstanding. Open A-12 and C-03 to inspect receipts P001–P003.
+2. US14. Generate December 2026 charges of TRY 1,000 due 31 December 2026. Uncheck vacant units and preview. A-12 already has a charge. Confirm B-05 and C-03. Repeat the preview to see zero new charges. Sign in as mehmet to see B-05.
+3. US09. As deniz, change Ayşe’s phone in People and try `bad@example..com` or `bad@-example.com`. Reopen her record to verify that neither field changed. A valid correction such as `ayse.kaya+dues@example.org` preserves her login and residency.
+4. US27. Use the local web demo and executable JAR for assessment. The [historical host](https://site-yonetim-demo.onrender.com/) served the login form but returned 404 for `/health/` on retry. The hosted release remains pending.
 
-# Run the packaged Aydın §6 Sprint #1 verification CLI
-java -jar target\site-yonetim-application-1.0.0-SPRINT1.jar
-```
+## Build the Java 21 increment
 
-On Linux / macOS:
+Use a JDK 21 installation. The Maven wrapper downloads Maven 3.9.9 and its dependencies. On Windows run the following in PowerShell.
 
-```bash
-./mvnw clean test package
-java -jar target/site-yonetim-application-1.0.0-SPRINT1.jar
-```
+~~~powershell
+.\mvnw.cmd -B -Pcoverage clean verify
+java -jar target\site-yonetim-application-1.1.0-SPRINT2.jar
+~~~
 
----
+On Linux or macOS use `sh mvnw -B -Pcoverage clean verify` then `java -jar target/site-yonetim-application-1.1.0-SPRINT2.jar`. The submitted ZIP also includes a prebuilt JAR in the demo directory for an offline run with Java 21. The Java core is a standalone in-memory demonstration. Django uses a separate SQLite database. Both follow the same domain rules. The original Java seed has one unresolved request, while Django includes a second intercom issue.
 
-## Quick Start — Django Web Portal
+## Reproduce the web tests
 
-```powershell
-# 1. Create/activate virtual environment and install dependencies
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+After running the launcher, use the virtual environment interpreter. On Linux or macOS replace the interpreter below with `.venv/bin/python`.
 
-# 2. Apply migrations and load the fictional PDF §6 demo data
-python manage.py migrate
-python manage.py seed_demo --reset
+~~~powershell
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
+.\.venv\Scripts\python.exe manage.py test -v 2
+~~~
 
-# 3. Run Django checks & automated tests, then start server
-python manage.py check
-python manage.py test -v 2
-python manage.py runserver
-```
+The packaged source passed 38 JUnit tests and 33 Django tests with no failures, errors or skips. JaCoCo covered 609 of 684 Java lines (89.0%) and 279 of 370 branches (75.4%). Open `target/site/jacoco/index.html` after building. The ZIP also includes the measured report at `evidence/coverage/index.html`.
 
-Open `http://127.0.0.1:8000/` in your browser.
+## Earlier work
 
----
+- [Domain rules, Agile plan and backlog](docs/agile_project_documents.md)
+- [Sprint 1 report and engineering decisions](docs/assignment3_sprint1_report.md)
+- [Sprint 1 PR and history](https://github.com/KimRuntime/Site-Yonetim-Application/pull/1)
+- [Sprint 2 branch](https://github.com/KimRuntime/Site-Yonetim-Application/tree/feature/sprint2)
 
-## Demo Accounts (Web Portal)
-
-All seeded demo accounts use password **`demo-pass-2026`**:
-
-| Username | Person | Role | Notes |
-|---|---|---|---|
-| `deniz` | Deniz Aras | **Active Manager** | Manages *Example Residential Complex* from 1 Jan 2026 |
-| `ayse` | Ayşe Kaya | **Active Resident** | Lives in **A-12** (floor 3) from 1 Sep 2026 |
-| `mehmet` | Mehmet Demir | **Active Resident** | Lives in **B-05** (overdue `TRY 1,000` charge) |
-| `selin` | Selin Yılmaz | **Active Resident** | Lives in **C-03** (overdue `TRY 700` balance after `P003`) |
-| `kemal` | Kemal Aydın | Former Resident | Resided in A-12 (`2025-01-01` – `2026-08-31`) — history only |
-| `canan` | Canan Öztürk | Former Manager | Managed site (`2025-01-01` – `2025-12-31`) — history only |
-
----
-
-## Branching & CI Workflow
-
-- **`main`**: Verified Sprint releases (`Assignment #2 MVP`, `Sprint #1`).
-- **`develop`**: Integration branch receiving `--no-ff` merges from feature branches.
-- **`feature/*`**: Story/theme branches following Conventional Commits and test-first TDD (`test(...)` -> `feat(...)`).
-- **GitHub Actions CI (`.github/workflows/ci.yml`)**: Runs both `./mvnw -B clean test package` (JDK 21) and `python manage.py check && python manage.py test -v 2` (Python 3.12) on every push and pull request.
-
----
-
-## Project Documents
-
-- [docs/assignment3_sprint1_report.md](docs/assignment3_sprint1_report.md) — Complete Assignment #3 Sprint #1 Report, GRASP/UML Diagrams, Team Task Assignments, Sprint Review & Retrospective, and TDD / Git / Maven Development Plan
-- [docs/CSE305_Assignment3_Sprint1_Report.pdf](docs/CSE305_Assignment3_Sprint1_Report.pdf) — Print-ready academic PDF report with embedded diagrams and Trello screenshots
-- [docs/agile_project_documents.md](docs/agile_project_documents.md) — Assignment #2 Themes, Epics, User Stories, Product Backlog & Sprint Baseline
-- [docs/trello_board_setup.md](docs/trello_board_setup.md) — Trello sprint board configuration aligned with the instructor's Agile Sprint Board template
+Historical documents retain their original dates and old account links. The current repository is private. Independent peer review and hosted verification remain open.

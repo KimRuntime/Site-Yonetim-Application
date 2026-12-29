@@ -1,10 +1,14 @@
 name: CSE305 Continuous Integration
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main, develop, "feature/**" ]
   pull_request:
     branches: [ main, develop ]
+
+permissions:
+  contents: read
 
 jobs:
   maven-junit5-tdd:
@@ -22,10 +26,19 @@ jobs:
           cache: maven
 
       - name: Run Maven compile, JUnit 5 tests, and JAR packaging
-        run: ./mvnw -B clean test package
+        run: ./mvnw -B -Pcoverage clean verify
 
-      - name: Run packaged Sprint #1 verification increment
-        run: java -jar target/site-yonetim-application-1.0.0-SPRINT1.jar
+      - name: Run packaged Sprint #2 verification increment
+        run: java -jar target/site-yonetim-application-1.1.0-SPRINT2.jar
+
+      - name: Save executable and JaCoCo results
+        uses: actions/upload-artifact@v4
+        with:
+          name: sprint2-java
+          path: |
+            target/*.jar
+            target/site/jacoco/
+          if-no-files-found: error
 
   django-web-suite:
     name: Python 3.12 + Django Web Suite
@@ -47,3 +60,34 @@ jobs:
         run: |
           python manage.py check
           python manage.py test -v 2
+
+      - name: Smoke test the seeded web release
+        env:
+          DJANGO_DEBUG: "0"
+        run: |
+          python manage.py makemigrations --check --dry-run
+          python manage.py migrate --noinput
+          python manage.py seed_demo
+          python manage.py collectstatic --noinput
+          gunicorn config.wsgi:application --bind 127.0.0.1:8010 &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8010/health/
+          python demo.py --smoke http://127.0.0.1:8010
+
+  render-verification:
+    name: Check configured Render release
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.RENDER_ORIGIN != ''
+    needs: [maven-junit5-tdd, django-web-suite]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the deployed increment after CI
+        env:
+          ORIGIN: ${{ vars.RENDER_ORIGIN }}
+        run: |
+          for i in {1..12}; do
+            if python3 demo.py --smoke "$ORIGIN"; then exit 0; fi
+            sleep 15
+          done
+          exit 1

@@ -10,17 +10,34 @@ General Comments   : Django HTML template (overview.html) for Residential Comple
   <div><h1>{{ site.site_name }}</h1><p class="muted" style="margin-top:-10px">{{ site.address }}</p></div>
 </div>
 
+<section class="card">
+  <div class="row-between">
+    <h2 style="margin:0">Dues · {{ period|date:"F Y" }}</h2>
+    <form method="get" class="inline">
+      <div><label for="id_period">Billing month</label>{{ period_form.period }}</div>
+      <button class="ghost" type="submit">Show month</button>
+      <a class="btn" href="{% url 'bulk_charges' %}">Generate charges</a>
+    </form>
+  </div>
+  <div class="grid g4" style="margin:16px 0 8px">
+    <div class="stat"><span>Charged</span><b>TRY {{ summary.charged|floatformat:"2u" }}</b></div>
+    <div class="stat"><span>Collected</span><b style="color:var(--brand)">TRY {{ summary.collected|floatformat:"2u" }}</b></div>
+    <div class="stat"><span>Outstanding</span><b>TRY {{ summary.outstanding|floatformat:"2u" }}</b></div>
+  </div>
+  <span class="small muted">Payments count toward the month billed. Occupancy, late charges and unresolved requests below reflect the whole site today.</span>
+</section>
+
 <div class="grid g4" style="margin-bottom:16px">
   <div class="stat"><b>{{ total_units }}</b><span>Units</span></div>
   <div class="stat"><b>{{ occupied }}</b><span>Occupied</span></div>
   <div class="stat"><b>{{ vacant }}</b><span>Vacant</span></div>
-  <a class="stat" href="{% url 'debtors' %}" style="text-decoration:none;color:inherit"><b style="color:var(--red)">{{ overdue_count }}</b><span>Overdue charges â†’</span></a>
-  <a class="stat" href="{% url 'requests' %}?status=Open" style="text-decoration:none;color:inherit"><b>{{ open_requests }}</b><span>Unresolved requests â†’</span></a>
+  <a class="stat" href="{% url 'debtors' %}" style="text-decoration:none;color:inherit"><b style="color:var(--red)">{{ overdue_count }}</b><span>Overdue charges →</span></a>
+  <a class="stat" href="{% url 'requests' %}" style="text-decoration:none;color:inherit"><b>{{ open_requests }}</b><span>Unresolved requests →</span></a>
 </div>
 
 {% for block in blocks %}
 <div class="card">
-  <h2>Block {{ block.block_label }} <span class="muted small">Â· {{ block.units.all|length }} units</span></h2>
+  <h2>Block {{ block.block_label }} <span class="muted small">· {{ block.units.all|length }} units</span></h2>
   <div class="units">
     {% for unit in block.units.all %}
       <a class="unit {% if unit.current %}occ{% endif %}" href="{% url 'unit_detail' unit.pk %}">

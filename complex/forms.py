@@ -4,6 +4,8 @@ Student No(s)#     : 241805017, 241805034, 241805082
 General Comments   : Django forms for site structure, residencies, charges, payments, requests, and announcements.
 """
 
+from decimal import Decimal
+
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
@@ -132,3 +134,25 @@ class AnnouncementForm(forms.ModelForm):
         model = Announcement
         fields = ["title", "message"]
         widgets = {"message": forms.Textarea(attrs={"rows": 4})}
+
+
+class ContactForm(forms.ModelForm):
+    class Meta:
+        model = Person
+        fields = ["telephone", "email"]
+
+
+class PeriodForm(forms.Form):
+    period = forms.DateField(
+        input_formats=["%Y-%m"], widget=forms.DateInput(attrs={"type": "month"}, format="%Y-%m")
+    )
+
+
+class BulkChargeForm(forms.Form):
+    billing_period = forms.DateField(
+        input_formats=["%Y-%m"], widget=forms.DateInput(attrs={"type": "month"}, format="%Y-%m")
+    )
+    amount = forms.DecimalField(label="Amount per unit (TRY)", max_digits=12, decimal_places=2,
+                                min_value=Decimal("0.01"))
+    due_date = forms.DateField(widget=DATE)
+    include_vacant = forms.BooleanField(initial=True, required=False, label="Include vacant units")

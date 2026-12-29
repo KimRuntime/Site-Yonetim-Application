@@ -353,4 +353,89 @@ public class SiteManagementController {
         reversed.sort(Comparator.comparing(Announcement::getPublicationDate).reversed());
         return Collections.unmodifiableList(reversed);
     }
+
+    /** US14. Occupancy is evaluated on the action date, independently of the billed month. */
+    public record ChargeBatch(List<String> created, List<String> skipped, int excluded) {
+        public ChargeBatch {
+            created = List.copyOf(created);
+            skipped = List.copyOf(skipped);
+        }
+    }
+
+    public ChargeBatch generateMonthlyCharges(Person actor, ResidentialSite site, YearMonth period,
+                                             BigDecimal amount, LocalDate due, boolean includeVacant, LocalDate on) {
+        requireActiveManager(actor, site, on);
+        if (period == null || due == null) {
+            throw new DomainValidationException("D06", "Billing period and due date are required.");
+        }
+        if (amount == null || amount.signum() <= 0 || amount.scale() > 2
+                || amount.compareTo(new BigDecimal("9999999999.99")) > 0) {
+            throw new DomainValidationException("BR01", "Enter a positive TRY amount with at most two decimals.");
+        }
+        List<String> created = new ArrayList<>();
+        List<String> skipped = new ArrayList<>();
+        int excluded = 0;
+        for (Block block : site.getBlocks()) {
+            for (Unit unit : block.getUnits()) {
+                if (!includeVacant && !unit.isOccupied(on)) {
+                    excluded++;
+                } else if (unit.getDuesCharges().stream().anyMatch(c -> period.equals(c.getBillingPeriod()))) {
+                    skipped.add(unit.getUnitCode());
+                } else {
+                    unit.createDuesCharge(period, amount, due);
+                    created.add(unit.getUnitCode());
+                }
+            }
+        }
+        return new ChargeBatch(created, skipped, excluded);
+    }
+
+    /** US19. Credit payments to their charge month even when the receipt date differs. */
+    public record PeriodSummary(BigDecimal charged, BigDecimal collected, int unresolved) {
+        public BigDecimal outstanding() {
+            return charged.subtract(collected);
+        }
+    }
+
+    public PeriodSummary getPeriodSummary(Person actor, ResidentialSite site, YearMonth period, LocalDate on) {
+        requireActiveManager(actor, site, on);
+        if (period == null) {
+            throw new DomainValidationException("D06", "Billing period is required.");
+        }
+        BigDecimal charged = BigDecimal.ZERO.setScale(2);
+        BigDecimal collected = BigDecimal.ZERO.setScale(2);
+        int unresolved = 0;
+        for (Block block : site.getBlocks()) {
+            for (Unit unit : block.getUnits()) {
+                for (DuesCharge charge : unit.getDuesCharges()) {
+                    if (period.equals(charge.getBillingPeriod())) {
+                        charged = charged.add(charge.getAmount());
+                        collected = collected.add(charge.getPaidAmount());
+                    }
+                }
+                for (MaintenanceRequest request : unit.getMaintenanceRequests()) {
+                    if (request.getStatus() != RequestStatus.RESOLVED) {
+                        unresolved++;
+                    }
+                }
+            }
+        }
+        return new PeriodSummary(charged, collected, unresolved);
+    }
+
+    /** US09. In a single-site installation, newly registered people can precede their first role. */
+    public void editContact(Person actor, ResidentialSite site, Person person, String phone,
+                            String email, LocalDate on) {
+        requireActiveManager(actor, site, on);
+        if (person == null || !repository.findAllPeople().contains(person)) {
+            throw new DomainValidationException("D03", "Unknown person.");
+        }
+        boolean local = person.getManagementAssignments().stream().anyMatch(a -> a.getSite() == site)
+                || person.getResidencies().stream().anyMatch(r -> r.getUnit().getSite() == site);
+        boolean unassigned = person.getManagementAssignments().isEmpty() && person.getResidencies().isEmpty();
+        if (!local && !(unassigned && repository.findAllSites().size() == 1)) {
+            throw new UnauthorizedActionException("US09", "Person outside the managed directory.");
+        }
+        person.updateContactDetails(phone, email);
+    }
 }

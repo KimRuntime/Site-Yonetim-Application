@@ -1,7 +1,7 @@
 /*
 Name(s) Surname(s) : Ayhan Yakan, Mustafa Ege Türker, Nazife Kaya
 Student No(s)#     : 241805017, 241805034, 241805082
-General Comments   : Executable Sprint #1 verification CLI printing the Aydın worked example state via GRASP Controller.
+General Comments   : Executable Sprint #2 verification CLI printing the Aydın worked example state via GRASP Controller.
 */
 package tr.edu.adu.cse305.siteyonetim;
 
@@ -16,11 +16,13 @@ import tr.edu.adu.cse305.siteyonetim.service.SiteManagementController;
 
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 
 /**
- * Runnable entry point packaged into the Maven JAR to demonstrate the Sprint #1 working increment.
+ * Runnable entry point packaged into the Maven JAR to demonstrate the Sprint #2 working increment.
  */
 public class DemoApplication {
 
@@ -37,7 +39,7 @@ public class DemoApplication {
                 controller.getOverdueUnitSummaries(manager, site, null, null, refDate);
         Unit a12 = site.findBlock("A").orElseThrow().findUnit(12).orElseThrow();
 
-        out.println("=== Site Yonetim Application - Sprint #1 Working Increment ===");
+        out.println("=== Site Yonetim Application - Sprint #2 Working Increment ===");
         out.println("Site            : " + site.getSiteName() + " (" + site.getAddress() + ")");
         out.println("Active Manager  : " + manager.getFullName());
         out.println("Units           : " + summary.totalUnits() + " total ("
@@ -55,5 +57,16 @@ public class DemoApplication {
         for (SiteManagementController.OverdueUnitSummary row : overdueList) {
             out.println("  " + row.unit().getUnitCode() + " | Overdue: TRY " + row.totalOverdue());
         }
+
+        var november = controller.getPeriodSummary(manager, site, YearMonth.of(2026, 11), refDate);
+        out.println("November 2026 | Charged: " + november.charged() + " | Collected: "
+                + november.collected() + " | Outstanding: " + november.outstanding());
+        var batch = controller.generateMonthlyCharges(manager, site, YearMonth.of(2026, 12),
+                new BigDecimal("1000.00"), LocalDate.of(2026, 12, 10), false, refDate);
+        out.println("December 2026 | Created: " + batch.created().size() + " " + batch.created()
+                + " | Skipped: " + batch.skipped() + " | Vacant excluded: " + batch.excluded());
+        Person ayse = repository.findPersonByFullName("Ayşe Kaya").orElseThrow();
+        controller.editContact(manager, site, ayse, ayse.getTelephone(), "updated@example.com", refDate);
+        out.println("Contact: " + ayse.getFullName() + " | " + ayse.getEmail());
     }
 }
