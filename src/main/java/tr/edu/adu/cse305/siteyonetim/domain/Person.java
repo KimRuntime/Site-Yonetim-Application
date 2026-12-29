@@ -29,8 +29,7 @@ public class Person {
             throw new DomainValidationException("D03", "Full name is required.");
         }
         this.fullName = fullName.trim();
-        this.telephone = normalizeText(telephone);
-        this.email = validateEmail(email);
+        updateContactDetails(telephone, email);
     }
 
     private static String normalizeText(String value) {
@@ -57,9 +56,14 @@ public class Person {
         return email;
     }
 
-    public void updateContactDetails(String telephone, String email) {
-        this.telephone = normalizeText(telephone);
-        this.email = validateEmail(email);
+    public final void updateContactDetails(String telephone, String email) {
+        String nextEmail = validateEmail(email);
+        String nextPhone = normalizeText(telephone);
+        if (nextPhone.length() > 30 || nextEmail.length() > 254) {
+            throw new DomainValidationException("D03", "Contact field is too long.");
+        }
+        this.telephone = nextPhone;
+        this.email = nextEmail;
     }
 
     void internalAddResidency(Residency residency) {

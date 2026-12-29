@@ -10,17 +10,24 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Prefetch
+from django.core import signing
+from django.db import DatabaseError, IntegrityError, OperationalError
+from django.db.models import Prefetch, Q
+from django.http import HttpResponseBadRequest, JsonResponse
+from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods, require_safe
 
-from . import services
+from . import billing, services
 from .access import manager_required, managed_site_for, person_for, person_required
 from .forms import (
     AnnouncementForm,
     AssignmentForm,
     BlockForm,
+    BulkChargeForm,
+    ContactForm,
+    PeriodForm,
     ChargeForm,
     EndPeriodForm,
     MaintenanceRequestForm,
@@ -68,6 +75,10 @@ def home(request):
 def overview(request):  # US03, US04, US05, US06
     site = request.site
     on = today()
+    period_form = PeriodForm(request.GET if "period" in request.GET else {"period": on.strftime("%Y-%m")})
+    if not period_form.is_valid():
+        return HttpResponseBadRequest("Choose a valid billing month in YYYY-MM format.")
+    period = period_form.cleaned_data["period"]
     active_res = Residency.objects.filter(active_q(on)).select_related("person")
     blocks = site.blocks.prefetch_related(
         Prefetch("units", queryset=Unit.objects.prefetch_related(Prefetch("residencies", queryset=active_res,
@@ -82,6 +93,9 @@ def overview(request):  # US03, US04, US05, US06
         "site": site,
         "blocks": blocks,
         "total_units": total_units,
+        "period": period,
+        "period_form": period_form,
+        "summary": billing.period_summary(site, period),
         "occupied": occupied,
         "vacant": total_units - occupied,
         "overdue_count": overdue_count,
@@ -239,7 +253,7 @@ def people(request):  # US07
         messages.success(request, f"{person} registered.")
         return redirect("people")
     on = today()
-    persons = Person.objects.select_related("user").prefetch_related(
+    persons = directory(request.site).select_related("user").prefetch_related(
         "residencies__unit__block", "management_assignments"
     )
     rows = []
@@ -434,3 +448,76 @@ def request_submit(request, unit_pk):  # US20
     else:
         messages.error(request, "Subject and description are required.")
     return redirect("my_home")
+
+
+def directory(site):
+    """US09. Include new, unassigned people only for the original single-site installation."""
+    local = Q(residencies__unit__block__site=site) | Q(management_assignments__site=site)
+    if not ResidentialSite.objects.exclude(pk=site.pk).exists():
+        local |= Q(residencies__isnull=True, management_assignments__isnull=True)
+    return Person.objects.filter(local).distinct()
+
+
+@manager_required
+@require_http_methods(["GET", "POST"])
+def edit_contact(request, pk):
+    target = get_object_or_404(directory(request.site), pk=pk)
+    form = ContactForm(request.POST if request.method == "POST" else None, instance=target)
+    if request.method == "POST" and form.is_valid():
+        target.save(update_fields=["telephone", "email"])
+        messages.success(request, f"Contact details saved for {target}.")
+        return redirect("people")
+    return render(request, "complex/edit_contact.html", {"form": form, "person": target})
+
+
+BATCH_SALT = "complex.us14.charge-preview"
+
+
+@manager_required
+@require_http_methods(["GET", "POST"])
+def bulk_charges(request):
+    if request.method == "GET":
+        form = BulkChargeForm(initial={"billing_period": today().replace(day=1)})
+        return render(request, "complex/bulk_charges.html", {"form": form})
+    actor, site = request.person, request.site
+    if "token" in request.POST:
+        try:
+            payload = signing.loads(request.POST["token"], salt=BATCH_SALT, max_age=900)
+        except signing.BadSignature:
+            return HttpResponseBadRequest("Invalid or expired preview. Start a new batch.")
+        if payload["actor"] != actor.pk or payload["site"] != site.pk:
+            raise PermissionDenied
+        form = BulkChargeForm(payload["fields"])
+        if not form.is_valid():
+            return HttpResponseBadRequest("Invalid batch. Start a new preview.")
+        try:
+            plan = billing.confirm(actor, site, form.cleaned_data, payload["units"])
+        except (billing.StalePreview, IntegrityError, OperationalError):
+            form.add_error(None, "Preview changed or database busy. Review the batch again.")
+            return render(request, "complex/bulk_charges.html", {"form": form}, status=409)
+        messages.success(request, f"Created {len(plan.create)} charges. Skipped {len(plan.skip)} existing"
+                         + (f" ({', '.join(map(str, plan.skip))})" if plan.skip else "")
+                         + f". Excluded {plan.excluded} vacant units.")
+        return redirect(reverse("overview") + "?period=" + form.cleaned_data["billing_period"].strftime("%Y-%m"))
+    form = BulkChargeForm(request.POST)
+    context = {"form": form}
+    if form.is_valid():
+        data = form.cleaned_data
+        plan = billing.preview(site, data["billing_period"], data["include_vacant"], today())
+        fields = {key: request.POST[key] for key in form.fields if key in request.POST}
+        token = signing.dumps({"actor": actor.pk, "site": site.pk, "fields": fields,
+                               "units": plan.signature()}, salt=BATCH_SALT, compress=True)
+        context.update(plan=plan, total=data["amount"] * len(plan.create), token=token)
+    return render(request, "complex/bulk_charges.html", context)
+
+
+@require_safe
+def health(request):
+    """US27. Only return a release marker after migrations and site setup are usable."""
+    try:
+        ready = ResidentialSite.objects.exists()
+    except DatabaseError:
+        ready = False
+    if not ready:
+        return JsonResponse({"status": "unavailable"}, status=503)
+    return JsonResponse({"status": "ok", "release": "sprint2"})

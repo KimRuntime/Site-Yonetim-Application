@@ -1,0 +1,40 @@
+{% extends "complex/base.html" %}
+<!--
+Name(s) Surname(s) : Ayhan Yakan, Mustafa Ege Türker, Nazife Kaya
+Student No(s)#     : 241805017, 241805034, 241805082
+General Comments   : US14 monthly dues preview and confirmation.
+-->
+{% block title %}Monthly charges{% endblock %}
+{% block content %}
+<a href="{% url 'overview' %}">← Overview</a>
+<h1 style="margin-top:16px">Monthly charges</h1>
+<p>{{ request.site }} · Existing charges and payments will be preserved.</p>
+<div class="grid g2">
+  <div class="card">
+    <h2>1. Set the charge</h2>
+    <form method="post" class="stack">
+      {% csrf_token %}{{ form.as_div }}
+      <p class="small muted">Occupancy is checked today. A unit with several residents receives one charge.</p>
+      <button type="submit">Preview charges</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>2. Review and confirm</h2>
+    {% if token %}
+    <p>{{ form.cleaned_data.billing_period|date:"F Y" }} · Due {{ form.cleaned_data.due_date|date:"j M Y" }}</p>
+    <p><strong>{{ plan.create|length }} × TRY {{ form.cleaned_data.amount|floatformat:2 }} = TRY {{ total|floatformat:2 }}</strong></p>
+    <details><summary>New charges ({{ plan.create|length }})</summary>{{ plan.create|join:", "|default:"None" }}</details>
+    <p>Already billed ({{ plan.skip|length }}) · {{ plan.skip|join:", "|default:"None" }}</p>
+    <p>Vacant units excluded · {{ plan.excluded }}</p>
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="token" value="{{ token }}">
+      <button type="submit">Confirm {{ plan.create|length }} charges</button>
+      <a class="btn ghost" href="{% url 'overview' %}">Cancel</a>
+    </form>
+    <p class="small muted">Only this preview will be saved. Preview again after changing any field. Expires in 15 minutes.</p>
+    {% else %}
+    <p class="muted">Preview to see the total, the units to bill and any skipped charges. No charges have been created.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

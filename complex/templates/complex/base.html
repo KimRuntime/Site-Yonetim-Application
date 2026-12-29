@@ -8,7 +8,7 @@ General Comments   : Django HTML template (base.html) for Residential Complex Ma
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Site YÃ¶netim{% endblock %} Â· Site YÃ¶netim</title>
+  <title>{% block title %}Site Yönetim{% endblock %} · Site Yönetim</title>
   <style>
     :root { --bg:#f4f6f8; --card:#fff; --ink:#1f2933; --muted:#616e7c; --line:#e4e7eb; --brand:#2f6f5e; --brand-2:#e8f3ef;
             --red:#b42318; --red-bg:#fdecea; --amber:#9a6700; --amber-bg:#fff4d6; --green:#1a7f37; --green-bg:#e6f4ea; --blue:#1d4ed8; --blue-bg:#e8efff; }
@@ -63,12 +63,16 @@ General Comments   : Django HTML template (base.html) for Residential Complex Ma
     .row-between { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
     details summary { cursor:pointer; color:var(--brand); font-weight:600; margin:6px 0; }
     footer { text-align:center; color:var(--muted); font-size:12px; padding:20px; }
+    .stack input[type=checkbox] { width:auto; accent-color:var(--brand); }
+    .stat b { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .card { min-width:0; overflow-x:auto; }
+    @media (max-width:600px) { .g2 { grid-template-columns:1fr; } main { padding:12px; } }
   </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <a class="brand" href="{% url 'home' %}">ğŸ¢ Site YÃ¶netim</a>
+    <a class="brand" href="{% url 'home' %}">Site Yönetim</a>
     {% if user.is_authenticated %}
     <nav>
       {% if is_manager %}
@@ -82,7 +86,7 @@ General Comments   : Django HTML template (base.html) for Residential Complex Ma
       {% if is_manager or is_resident %}<a href="{% url 'announcements' %}">Announcements</a>{% endif %}
     </nav>
     <div class="who">
-      <span>{{ current_person|default:user.username }}{% if is_manager %} Â· manager{% endif %}{% if is_resident %} Â· resident{% endif %}</span>
+      <span>{{ current_person|default:user.username }}{% if is_manager %} · manager{% endif %}{% if is_resident %} · resident{% endif %}</span>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
     </div>
     {% endif %}
@@ -92,6 +96,6 @@ General Comments   : Django HTML template (base.html) for Residential Complex Ma
   {% if messages %}<ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
   {% block content %}{% endblock %}
 </main>
-<footer>Residential Complex Management Â· demo version Â· all amounts in TRY Â· fictional data</footer>
+<footer>Residential Complex Management · demo version · all amounts in TRY · fictional data</footer>
 </body>
 </html>

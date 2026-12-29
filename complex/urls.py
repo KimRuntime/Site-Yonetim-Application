@@ -10,6 +10,9 @@ from . import views
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("health/", views.health, name="health"),
+    path("manage/charges/bulk/", views.bulk_charges, name="bulk_charges"),
+    path("manage/people/<int:pk>/contact/", views.edit_contact, name="edit_contact"),
     # manager
     path("manage/", views.overview, name="overview"),
     path("manage/site/", views.site_edit, name="site_edit"),
