@@ -1,92 +1,50 @@
-# Site Yönetim Uygulaması — Residential Complex Management
+# Site Yönetim Uygulaması | Residential Complex Management
 
-**Course:** CSE 305 Software Engineering — Aydın Adnan Menderes University  
-**Group Members:** Ayhan Yakan (`241805017`) · Mustafa Ege Türker (`241805034`) · Nazife Kaya (`241805082`)  
-**Methodology:** Agile (Scrum on Trello) + TDD + GitFlow Version Control + Apache Maven  
-**Live Links:** [Trello Sprint Board](https://trello.com/b/TJRYcEA2/site-y%C3%B6netim-uygulamas%C4%B1-agile-sprint-board) · [Live Django Demo](https://site-yonetim-demo.onrender.com/)  
+CSE 305 Software Engineering • Assignment 4 • Agile Sprint 2 • Aydın Adnan Menderes University
 
----
+Ayhan Yakan (241805017) · Mustafa Ege Türker (241805034) · Nazife Kaya (241805082)
 
-## Hybrid Architecture (Sprint #1 Deliverable)
+[Report and UML](docs/sprint2/CSE305_Assignment4_Sprint2_Report.pdf) · [28 editable sequence diagrams](docs/sprint2/sequences.md) · [Trello board](https://trello.com/b/TJRYcEA2) · [Sprint 2 review PR](https://github.com/KimRuntime/Site-Yonetim-Application/pull/2) · [Verified CI run](https://github.com/KimRuntime/Site-Yonetim-Application/actions/runs/52573516150)
 
-This repository implements the 10-entity UML domain model (`ResidentialSite`, `Block`, `Unit`, `Person`, `Residency`, `ManagementAssignment`, `DuesCharge`, `Payment`, `MaintenanceRequest`, `Announcement`) and all 14 business rules (`BR01`–`BR14`) across two synchronized layers:
+## Run the web demonstration
 
-1. **Java 21 + Apache Maven + JUnit 5 GRASP Core (`src/main/java`, `src/test/java`)**  
-   - Built with **Apache Maven (`pom.xml` + `mvnw` / `mvnw.cmd`)**, targeting Java 21 and tested with **26 JUnit 5 (`5.11.3`) tests** written test-first (`test:` before `feat:` across feature branches).  
-   - Explicitly applies **GRASP Design Patterns**: `Creator`, `Information Expert`, `Controller`, `Pure Fabrication`, `Indirection`, `Low Coupling`, and `High Cohesion`.
-2. **Python 3 + Django Web Increment (`complex/`, `config/`)**  
-   - Multi-role web application with server-side `@manager_required` and `@person_required` IDOR boundaries, 18 Django automated tests, and the PDF §6 Aydın demo seeder.
+Start in a fresh extracted copy with Python 3.12 or newer and internet access for the initial install. On Windows run `py -3.12 demo.py`. On Linux or macOS run `python3 demo.py`. The launcher prepares a virtual environment, installs dependencies, migrates SQLite and creates the fictional example if the store is empty. Stop with Ctrl+C. Existing demo data is retained between runs.
 
----
+Open [the local portal](http://127.0.0.1:8000/). The manager is `deniz`. Residents include `ayse` and `mehmet`. The fictional demo password is `demo-pass-2026`. Do not use real residents or payment data. From a second terminal run `python demo.py --smoke http://127.0.0.1:8000` to verify readiness and the login form.
 
-## Quick Start — Java / Apache Maven Core (Sprint #1)
+1. US19. On Overview choose November 2026. Verify TRY 3,000 charged, 1,300 collected and 1,700 outstanding.
+2. US14. Generate December 2026 charges of TRY 1,000 due 31 December 2026. Uncheck vacant units and preview. A-12 already has a charge. Confirm B-05 and C-03. Repeat the preview to see zero new charges. Sign in as mehmet to see B-05.
+3. US09. As deniz, edit Ayşe’s contact in People. An invalid email leaves both fields unchanged. A valid edit preserves her login and residency.
+4. US27. Verify the local demo, executable JAR and CI artifacts. The [historical Render URL](https://site-yonetim-demo.onrender.com/) remains unverified for this revision. Hosted smoke checks are separate and require a released build. Use the local demo for assessment.
 
-```powershell
-# Compile, run all 26 JUnit 5 TDD tests, and package the executable JAR
-.\mvnw.cmd clean test package
+## Build the Java 21 increment
 
-# Run the packaged Aydın §6 Sprint #1 verification CLI
-java -jar target\site-yonetim-application-1.0.0-SPRINT1.jar
-```
+Use a JDK 21 installation. The Maven wrapper downloads Maven 3.9.9 and its dependencies. On Windows run the following in PowerShell.
 
-On Linux / macOS:
+~~~powershell
+.\mvnw.cmd -B -Pcoverage clean verify
+java -jar target\site-yonetim-application-1.1.0-SPRINT2.jar
+~~~
 
-```bash
-./mvnw clean test package
-java -jar target/site-yonetim-application-1.0.0-SPRINT1.jar
-```
+On Linux or macOS use `sh mvnw -B -Pcoverage clean verify` then `java -jar target/site-yonetim-application-1.1.0-SPRINT2.jar`. The submitted ZIP also includes a prebuilt JAR in the demo directory for an offline run with Java 21. The Java core is a standalone in-memory demonstration. Django uses a separate SQLite database. Both follow the same domain rules. The original Java seed has one unresolved request, while Django includes a second intercom issue.
 
----
+## Reproduce the web tests
 
-## Quick Start — Django Web Portal
+After running the launcher, use the virtual environment interpreter. On Linux or macOS replace the interpreter below with `.venv/bin/python`.
 
-```powershell
-# 1. Create/activate virtual environment and install dependencies
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+~~~powershell
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
+.\.venv\Scripts\python.exe manage.py test -v 2
+~~~
 
-# 2. Apply migrations and load the fictional PDF §6 demo data
-python manage.py migrate
-python manage.py seed_demo --reset
+The tested code at `87acabe` passed 35 JUnit tests and 31 Django tests. Run the two suites again after changing source. Java coverage is at `target/site/jacoco/index.html`. The GitHub Actions workflow runs the JAR and smoke-tests a local Gunicorn instance. The Render blueprint waits for branch checks. A separate workflow dispatch on main checks a configured RENDER_ORIGIN only after an authorized release.
 
-# 3. Run Django checks & automated tests, then start server
-python manage.py check
-python manage.py test -v 2
-python manage.py runserver
-```
+## Earlier work
 
-Open `http://127.0.0.1:8000/` in your browser.
+- [Domain rules, Agile plan and backlog](docs/agile_project_documents.md)
+- [Sprint 1 report and engineering decisions](docs/assignment3_sprint1_report.md)
+- [Sprint 1 PR and history](https://github.com/KimRuntime/Site-Yonetim-Application/pull/1)
+- [Sprint 2 branch](https://github.com/KimRuntime/Site-Yonetim-Application/tree/feature/sprint2)
 
----
-
-## Demo Accounts (Web Portal)
-
-All seeded demo accounts use password **`demo-pass-2026`**:
-
-| Username | Person | Role | Notes |
-|---|---|---|---|
-| `deniz` | Deniz Aras | **Active Manager** | Manages *Example Residential Complex* from 1 Jan 2026 |
-| `ayse` | Ayşe Kaya | **Active Resident** | Lives in **A-12** (floor 3) from 1 Sep 2026 |
-| `mehmet` | Mehmet Demir | **Active Resident** | Lives in **B-05** (overdue `TRY 1,000` charge) |
-| `selin` | Selin Yılmaz | **Active Resident** | Lives in **C-03** (overdue `TRY 700` balance after `P003`) |
-| `kemal` | Kemal Aydın | Former Resident | Resided in A-12 (`2025-01-01` – `2026-08-31`) — history only |
-| `canan` | Canan Öztürk | Former Manager | Managed site (`2025-01-01` – `2025-12-31`) — history only |
-
----
-
-## Branching & CI Workflow
-
-- **`main`**: Verified Sprint releases (`Assignment #2 MVP`, `Sprint #1`).
-- **`develop`**: Integration branch receiving `--no-ff` merges from feature branches.
-- **`feature/*`**: Story/theme branches following Conventional Commits and test-first TDD (`test(...)` -> `feat(...)`).
-- **GitHub Actions CI (`.github/workflows/ci.yml`)**: Runs both `./mvnw -B clean test package` (JDK 21) and `python manage.py check && python manage.py test -v 2` (Python 3.12) on every push and pull request.
-
----
-
-## Project Documents
-
-- [docs/assignment3_sprint1_report.md](docs/assignment3_sprint1_report.md) — Complete Assignment #3 Sprint #1 Report, GRASP/UML Diagrams, Team Task Assignments, Sprint Review & Retrospective, and TDD / Git / Maven Development Plan
-- [docs/CSE305_Assignment3_Sprint1_Report.pdf](docs/CSE305_Assignment3_Sprint1_Report.pdf) — Print-ready academic PDF report with embedded diagrams and Trello screenshots
-- [docs/agile_project_documents.md](docs/agile_project_documents.md) — Assignment #2 Themes, Epics, User Stories, Product Backlog & Sprint Baseline
-- [docs/trello_board_setup.md](docs/trello_board_setup.md) — Trello sprint board configuration aligned with the instructor's Agile Sprint Board template
+Historical documents retain their original dates and old account links. The current repository is private. Independent peer review and hosted verification remain open.
